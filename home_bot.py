@@ -265,8 +265,46 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
     await update.message.reply_text(
         "Comando amministratore.\n"
-        "Qui potresti gestire gli utenti autorizzati o altre funzioni."
+        "Qui potresti gestire gli utenti autorizzati o altre funzioni.\n"
+        "/add <user_id> - aggiungi un utente autorizzato\n"
+        "/remove <user_id> - rimuovi un utente autorizzato\n"
+        "/lista - mostra gli utenti autorizzati"
     )
+
+async def add_user(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not admin(update, context):
+        await update.message.reply_text("Mi dispiace, non sei autorizzato a usare questo comando.")
+        return
+
+    if len(context.args) != 1:
+        await update.message.reply_text("Uso corretto: /add <user_id>")
+        return
+
+    try:
+        user_id = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("ID utente non valido. Deve essere un numero intero.")
+        return
+
+    if user_id in USER_ACCESS:
+        await update.message.reply_text(f"Utente {user_id} è già autorizzato.")
+        return
+
+    USER_ACCESS.append(user_id)
+    os.environ["Access_User"] = str(USER_ACCESS)
+    await update.message.reply_text(f"Utente {user_id} aggiunto agli utenti autorizzati.")
+
+async def lista_admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not admin(update, context):
+        await update.message.reply_text("Mi dispiace, non sei autorizzato a usare questo comando.")
+        return
+
+    if not USER_ACCESS:
+        await update.message.reply_text("Nessun utente autorizzato.")
+        return
+
+    utenti = "\n".join(str(uid) for uid in USER_ACCESS)
+    await update.message.reply_text(f"Utenti autorizzati:\n{utenti}")
 
 # --- Avvio ----------------------------------------------------------------
 
@@ -291,6 +329,8 @@ def main() -> None:
     app.add_handler(CommandHandler("riepilogo", riepilogo))
     app.add_handler(CommandHandler("file", invia_file))
     app.add_handler(CommandHandler("admin", admin_command))
+    app.add_handler(CommandHandler("add", add_user))
+    app.add_handler(CommandHandler("lista", lista_admin))
     logger.info("Bot avviato")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 
