@@ -113,19 +113,40 @@ def accetta_utente(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
         return False
     #return True  # Accetta tutti gli utenti
 
+def admin(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
+    """Controlla se l'utente è un amministratore (per eventuali comandi futuri)."""
+    user = update.effective_user
+    if user is None:
+        return False
+    # Sostituisci con gli ID degli amministratori
+    if user.id == USER_ACCESS[0]:
+        logger.info(f"Amministratore: {user.id} ({user.username})")
+        return True
+    return False
+
 # --- Comandi --------------------------------------------------------------
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not accetta_utente(update, context):
         await update.message.reply_text("Mi dispiace, non sei autorizzato a usare questo bot.")
         return
-    await update.message.reply_text(
-        "Ciao! Ti aiuto a tenere traccia delle spese.\n\n"
-        "/spesa – registra una nuova spesa\n"
-        "/riepilogo – vedi il totale\n"
-        "/file – ricevi il tuo file CSV\n"
-        "/annulla – annulla l'inserimento in corso"
-    )
+    if admin(update, context):
+        await update.message.reply_text(
+            "Ciao! Sei l'amministratore del bot.\n\n"
+            "/spesa – registra una nuova spesa\n"
+            "/riepilogo – vedi il totale\n"
+            "/file – ricevi il tuo file CSV\n"
+            "/annulla – annulla l'inserimento in corso\n"
+            "/admin – gestisci gli utenti autorizzati\n"
+        )
+    else:
+        await update.message.reply_text(
+            "Ciao! Ti aiuto a tenere traccia delle spese.\n\n"
+            "/spesa – registra una nuova spesa\n"
+            "/riepilogo – vedi il totale\n"
+            "/file – ricevi il tuo file CSV\n"
+            "/annulla – annulla l'inserimento in corso"
+        )
 
 
 async def nuova_spesa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -237,6 +258,15 @@ async def invia_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     with percorso.open("rb") as f:
         await update.message.reply_document(f, filename="spese.csv")
 
+async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not admin(update, context):
+        await update.message.reply_text("Mi dispiace, non sei autorizzato a usare questo comando.")
+        return
+
+    await update.message.reply_text(
+        "Comando amministratore.\n"
+        "Qui potresti gestire gli utenti autorizzati o altre funzioni."
+    )
 
 # --- Avvio ----------------------------------------------------------------
 
@@ -260,7 +290,7 @@ def main() -> None:
     app.add_handler(conversazione)
     app.add_handler(CommandHandler("riepilogo", riepilogo))
     app.add_handler(CommandHandler("file", invia_file))
-
+    app.add_handler(CommandHandler("admin", admin_command))
     logger.info("Bot avviato")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 
