@@ -106,13 +106,11 @@ def accetta_utente(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
     user = update.effective_user
     if user is None:
         return False
-    # Esempio: accetta solo utenti con username specifico
     if user.id in USER_ACCESS:  # Sostituisci con gli ID degli utenti autorizzati
         return True
     else: 
         logger.warning(f"Utente non autorizzato: {user.id} ({user.username})")
         return False
-    #return user.id in [660191482]  # Sostituisci con gli ID degli utenti autorizzati
     #return True  # Accetta tutti gli utenti
 
 # --- Comandi --------------------------------------------------------------
