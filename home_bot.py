@@ -136,6 +136,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             "/spesa – registra una nuova spesa\n"
             "/riepilogo – vedi il totale\n"
             "/file – ricevi il tuo file CSV\n"
+            "/reset – resetta il tuo file CSV\n"
             "/annulla – annulla l'inserimento in corso\n"
             "/admin – gestisci gli utenti autorizzati\n"
         )
@@ -145,6 +146,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             "/spesa – registra una nuova spesa\n"
             "/riepilogo – vedi il totale\n"
             "/file – ricevi il tuo file CSV\n"
+            "/reset – resetta il tuo file CSV\n"
             "/annulla – annulla l'inserimento in corso"
         )
 
@@ -258,6 +260,20 @@ async def invia_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     with percorso.open("rb") as f:
         await update.message.reply_document(f, filename="spese.csv")
 
+async def reset_file(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not admin(update, context):
+        await update.message.reply_text("Mi dispiace, non sei autorizzato a usare questo comando.")
+        return
+
+    percorso = file_utente(update.effective_user.id)
+    if percorso.exists():
+        percorso.unlink()
+        await update.message.reply_text("File CSV resettato.")
+    else:
+        await update.message.reply_text("Non esiste alcun file CSV da resettare.")
+
+#-- Admin command -----------------------------------
+
 async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if not admin(update, context):
         await update.message.reply_text("Mi dispiace, non sei autorizzato a usare questo comando.")
@@ -351,6 +367,7 @@ def main() -> None:
     app.add_handler(conversazione)
     app.add_handler(CommandHandler("riepilogo", riepilogo))
     app.add_handler(CommandHandler("file", invia_file))
+    app.add_handler(CommandHandler("reset", reset_file))
     app.add_handler(CommandHandler("admin", admin_command))
     app.add_handler(CommandHandler("add", add_user))
     app.add_handler(CommandHandler("remove", remove_user))
